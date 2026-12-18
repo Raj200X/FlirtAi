@@ -1,0 +1,170 @@
+{
+  "name": "Instagram Auto Flirt (Official API + Gemini Hinglish)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "instagram-dm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-verify",
+      "name": "Webhook Verify (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 120],
+      "webhookId": "instagram-dm-verify"
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $input.first().json.query || {};\nconst verifyToken = $env.IG_VERIFY_TOKEN || 'auto_flirt_verify_123';\nif (q['hub.mode'] === 'subscribe' && q['hub.verify_token'] === verifyToken) {\n  return [{ json: { challenge: q['hub.challenge'] || '' } }];\n}\nthrow new Error('Invalid verify token');"
+      },
+      "id": "verify-code",
+      "name": "Check Verify Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.challenge }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-verify",
+      "name": "Respond Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [680, 120]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "instagram-dm",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-dm",
+      "name": "Instagram DM Webhook (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 340],
+      "webhookId": "instagram-dm-events"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst entries = body.entry || [];\nconst allowedRaw = ($env.ALLOWED_IG_IDS || '').trim();\nconst allowedSet = allowedRaw ? new Set(allowedRaw.split(',').map(s => s.trim()).filter(Boolean)) : null;\n\nconst staticData = $getWorkflowStaticData('global');\nstaticData.history = staticData.history || {};\n\nconst out = [];\nfor (const entry of entries) {\n  for (const event of (entry.messaging || [])) {\n    const msg = event.message;\n    if (!msg || msg.is_echo || !msg.text) continue;\n    const senderId = event.sender?.id;\n    if (!senderId) continue;\n    if (allowedSet && !allowedSet.has(senderId)) continue;\n\n    const hist = staticData.history[senderId] || [];\n    hist.push({ role: 'user', content: msg.text });\n    staticData.history[senderId] = hist.slice(-8);\n\n    const delaySeconds = Math.floor(Math.random() * 30) + 20;\n    out.push({\n      json: {\n        senderId,\n        incomingText: msg.text,\n        history: staticData.history[senderId],\n        delaySeconds\n      }\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "parse-and-filter",
+      "name": "Filter Inbound & Build History",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 340]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.delaySeconds }}",
+        "unit": "seconds"
+      },
+      "id": "human-delay",
+      "name": "Human Reply Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [680, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.GEMINI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'gemini-3.5-flash-lite',\n  temperature: 0.9,\n  max_tokens: 120,\n  messages: [\n    {\n      role: 'system',\n      content: 'You text like a real, charming person on Instagram DMs in natural Hinglish (Hindi + English in Roman script, e.g. acha ji, zyada cute mat bano, scene kya hai). Keep replies to 1-2 short lowercase lines, flirty, playful, humanlike, and sprinkle current Indian/Gen-Z memes or trends ONLY when it fits naturally. Output ONLY the exact message text.'\n    },\n    ...$json.history\n  ]\n}) }}",
+        "options": {}
+      },
+      "id": "gemini-reply",
+      "name": "Gemini Hinglish Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "const reply = ($input.first().json.choices?.[0]?.message?.content || '').trim().replace(/^\"|\"$/g, '');\nconst senderId = $('Filter Inbound & Build History').item.json.senderId;\nconst staticData = $getWorkflowStaticData('global');\nstaticData.history = staticData.history || {};\nconst hist = staticData.history[senderId] || [];\nhist.push({ role: 'assistant', content: reply });\nstaticData.history[senderId] = hist.slice(-8);\nreturn [{ json: { senderId, reply } }];"
+      },
+      "id": "save-assistant-turn",
+      "name": "Save Reply to History",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1160, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.instagram.com/v21.0/me/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.IG_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  recipient: { id: $json.senderId },\n  message: { text: $json.reply }\n}) }}",
+        "options": {}
+      },
+      "id": "send-ig-dm",
+      "name": "Send Instagram DM (Official API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 340]
+    }
+  ],
+  "connections": {
+    "Webhook Verify (GET)": {
+      "main": [[{ "node": "Check Verify Token", "type": "main", "index": 0 }]]
+    },
+    "Check Verify Token": {
+      "main": [[{ "node": "Respond Challenge", "type": "main", "index": 0 }]]
+    },
+    "Instagram DM Webhook (POST)": {
+      "main": [[{ "node": "Filter Inbound & Build History", "type": "main", "index": 0 }]]
+    },
+    "Filter Inbound & Build History": {
+      "main": [[{ "node": "Human Reply Delay", "type": "main", "index": 0 }]]
+    },
+    "Human Reply Delay": {
+      "main": [[{ "node": "Gemini Hinglish Reply", "type": "main", "index": 0 }]]
+    },
+    "Gemini Hinglish Reply": {
+      "main": [[{ "node": "Save Reply to History", "type": "main", "index": 0 }]]
+    },
+    "Save Reply to History": {
+      "main": [[{ "node": "Send Instagram DM (Official API)", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

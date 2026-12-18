@@ -1,0 +1,7 @@
+.env
+ig_session.json
+chrome_profile/
+state.json
+__pycache__/
+*.pyc
+.DS_Store

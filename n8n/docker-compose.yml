@@ -1,0 +1,21 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - IG_ACCESS_TOKEN=${IG_ACCESS_TOKEN}
+      - IG_VERIFY_TOKEN=${IG_VERIFY_TOKEN:-auto_flirt_verify_123}
+      - ALLOWED_IG_IDS=${ALLOWED_IG_IDS:-}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

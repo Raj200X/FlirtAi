@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Flirt — Instagram DM Studio</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --card: #161922;
+      --card-2: #1d212d;
+      --border: #2a2f3e;
+      --text: #eef1f7;
+      --muted: #98a2b3;
+      --accent: #ff4d8d;
+      --accent-2: #7c5cff;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 77, 141, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(255, 77, 141, 0.35);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--muted); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+    }
+    button.primary:hover { opacity: 0.92; }
+    button.ok {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .col { display: flex; flex-direction: column; gap: 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .target-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .target-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .target-user { font-weight: 700; font-size: 14px; }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.16);
+      color: #c4b5fd;
+    }
+    .draft-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .quote {
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid var(--accent-2);
+      padding: 6px 10px;
+      margin: 8px 0;
+      border-radius: 4px;
+    }
+    .logs {
+      background: #090b0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 180px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 50;
+    }
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Auto Flirt</span>
+      <span class="badge">Gemini Hinglish • Hosted Studio</span>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnPreview" onclick="runPreview()">Generate Previews</button>
+      <button class="ok" id="btnAuto" onclick="runAutoSend()">Auto-Send Active</button>
+    </div>
+  </header>
+
+  <div id="authGate" style="display:none; position:fixed; inset:0; background:rgba(13,15,20,0.96); z-index:100; align-items:center; justify-content:center;">
+    <div class="card" style="width:340px;">
+      <h2>Dashboard Login</h2>
+      <label>Password</label>
+      <input type="password" id="authPass" placeholder="Enter DASHBOARD_PASSWORD" onkeydown="if(event.key==='Enter') doAuth()" />
+      <div style="margin-top:12px;">
+        <button class="primary" style="width:100%;" onclick="doAuth()">Unlock Studio</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="col">
+      <div class="card">
+        <h2>
+          <span>Instagram Session</span>
+          <span class="pill" id="sessionBadge">Checking...</span>
+        </h2>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+          Run <code>python3 main.py --login</code> once locally, then upload <code>ig_session.json</code> here.
+        </div>
+        <input type="file" id="sessionFile" accept=".json" onchange="uploadSessionFile(this)" style="font-size:12px; color:var(--muted);" />
+      </div>
+
+      <div class="card">
+        <h2>Gemini & Safety Settings</h2>
+        <label>Gemini API Key</label>
+        <input type="password" id="envKey" placeholder="AIza..." />
+        <div class="row">
+          <div>
+            <label>Model</label>
+            <input type="text" id="envModel" value="gemini-3.5-flash-lite" />
+          </div>
+          <div>
+            <label>Max Messages / Run</label>
+            <input type="number" id="envMax" min="1" max="10" value="3" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button onclick="saveEnv()">Save Settings</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hinglish Persona</h2>
+        <label>Flirting & Texting Style</label>
+        <textarea id="personaStyle"></textarea>
+        <label>Things to Avoid (comma-separated)</label>
+        <input type="text" id="personaAvoid" />
+        <div style="margin-top:12px;">
+          <button onclick="saveConfig()">Save Persona</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2>
+          <span>Targets Allowlist</span>
+          <button onclick="toggleAddForm()">+ Add Target</button>
+        </h2>
+
+        <div id="addForm" style="display:none; padding:12px; background:var(--card-2); border-radius:10px; margin-bottom:14px; border:1px solid var(--border);">
+          <div class="row">
+            <div>
+              <label>Instagram Username</label>
+              <input type="text" id="newUser" placeholder="username (no @)" />
+            </div>
+            <div>
+              <label>First Name</label>
+              <input type="text" id="newName" placeholder="Aanya" />
+            </div>
+          </div>
+          <label>Vibe / Context / Inside Jokes</label>
+          <input type="text" id="newVibe" placeholder="playful banter, iced coffee, late night reels" />
+          <div class="row">
+            <div>
+              <label>Min Hours Between Replies</label>
+              <input type="number" id="newMinHours" value="2" min="0.5" step="0.5" />
+            </div>
+            <div>
+              <label>Revive After Hours</label>
+              <input type="number" id="newReviveHours" value="36" min="1" />
+            </div>
+          </div>
+          <label class="inline-check">
+            <input type="checkbox" id="newRevive" checked /> Allow reviving quiet chats
+          </label>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="primary" onclick="addTarget()">Add</button>
+            <button onclick="toggleAddForm()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="targetsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Generated Replies (Edit & Send)</h2>
+        <div id="draftsList" style="color:var(--muted); font-size:13px;">
+          Click <b>Generate Previews</b> above to read active chats and draft Hinglish replies.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Activity Log</span>
+          <button onclick="refreshState()">Refresh</button>
+        </h2>
+        <div class="logs" id="logsBox"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let appConfig = { my_persona: { style: "", avoid: [] }, targets: [] };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    async function doAuth() {
+      const password = document.getElementById("authPass").value;
+      const res = await api("/api/auth", "POST", { password });
+      if (res.ok) {
+        document.getElementById("authGate").style.display = "none";
+        refreshState();
+      } else {
+        toast("Wrong password");
+      }
+    }
+
+    async function refreshState() {
+      const data = await api("/api/state");
+      if (data.auth_required) {
+        document.getElementById("authGate").style.display = "flex";
+        return;
+      }
+      const badge = document.getElementById("sessionBadge");
+      badge.textContent = data.has_session ? "Connected" : "Missing";
+      badge.style.color = data.has_session ? "#4ade80" : "#f87171";
+
+      appConfig = data.config;
+      document.getElementById("envKey").value = data.env.GEMINI_API_KEY || "";
+      document.getElementById("envModel").value = data.env.MODEL_NAME || "gemini-3.5-flash-lite";
+      document.getElementById("envMax").value = data.env.MAX_MESSAGES_PER_RUN || "3";
+
+      document.getElementById("personaStyle").value = appConfig.my_persona?.style || "";
+      document.getElementById("personaAvoid").value = (appConfig.my_persona?.avoid || []).join(", ");
+      renderTargets();
+
+      const logsBox = document.getElementById("logsBox");
+      logsBox.textContent = (data.logs || []).join("\n");
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    function renderTargets() {
+      const container = document.getElementById("targetsList");
+      container.innerHTML = "";
+      if (!appConfig.targets.length) {
+        container.innerHTML = '<div style="color:var(--muted); font-size:13px;">No targets yet. Click + Add Target.</div>';
+        return;
+      }
+      appConfig.targets.forEach((t, idx) => {
+        const div = document.createElement("div");
+        div.className = "target-item";
+        div.innerHTML = `
+          <div class="target-head">
+            <div>
+              <span class="target-user">@${t.username}</span>
+              <span style="color:var(--muted); font-size:13px;">(${t.name || t.username})</span>
+              <span class="pill">${t.active ? "Active" : "Paused"}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button onclick="toggleTarget(${idx})">${t.active ? "Pause" : "Activate"}</button>
+              <button onclick="previewOne('${t.username}')">Preview</button>
+              <button class="danger" onclick="deleteTarget(${idx})">Delete</button>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:6px;">
+            <b>Vibe:</b> ${t.vibe || "-"} &nbsp;|&nbsp;
+            <b>Cooldown:</b> ${t.min_hours_between_replies || 2}h &nbsp;|&nbsp;
+            <b>Revive:</b> ${t.allow_revive_double_text ? `after ${t.revive_after_hours || 36}h` : "off"}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function toggleAddForm() {
+      const el = document.getElementById("addForm");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    async function addTarget() {
+      const username = document.getElementById("newUser").value.trim().replace(/^@/, "");
+      if (!username) return toast("Enter a username");
+      appConfig.targets.push({
+        username,
+        name: document.getElementById("newName").value.trim() || username,
+        active: true,
+        vibe: document.getElementById("newVibe").value.trim(),
+        min_hours_between_replies: parseFloat(document.getElementById("newMinHours").value) || 2,
+        allow_revive_double_text: document.getElementById("newRevive").checked,
+        revive_after_hours: parseFloat(document.getElementById("newReviveHours").value) || 36,
+      });
+      await saveConfig();
+      toggleAddForm();
+      renderTargets();
+    }
+
+    async function toggleTarget(idx) {
+      appConfig.targets[idx].active = !appConfig.targets[idx].active;
+      await saveConfig();
+      renderTargets();
+    }
+
+    async function deleteTarget(idx) {
+      appConfig.targets.splice(idx, 1);
+      await saveConfig();
+      renderTargets();
+    }
+
+    async function saveConfig() {
+      appConfig.my_persona = {
+        style: document.getElementById("personaStyle").value.trim(),
+        avoid: document.getElementById("personaAvoid").value.split(",").map(s => s.trim()).filter(Boolean),
+      };
+      await api("/api/config", "POST", appConfig);
+      toast("Saved targets & persona!");
+    }
+
+    async function saveEnv() {
+      await api("/api/env", "POST", {
+        GEMINI_API_KEY: document.getElementById("envKey").value,
+        MODEL_NAME: document.getElementById("envModel").value,
+        MAX_MESSAGES_PER_RUN: document.getElementById("envMax").value,
+      });
+      toast("Saved Gemini settings!");
+    }
+
+    async function uploadSessionFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const res = await api("/api/session", "POST", { session_json: text });
+      if (res.ok) {
+        toast("Instagram session uploaded!");
+        refreshState();
+      } else {
+        toast("Error: " + (res.error || "Invalid session JSON"));
+      }
+    }
+
+    function setBusy(busy) {
+      document.getElementById("btnPreview").disabled = busy;
+      document.getElementById("btnAuto").disabled = busy;
+    }
+
+    async function runPreview(username = null) {
+      setBusy(true);
+      toast("Reading DMs & generating Hinglish replies...");
+      try {
+        const res = await api("/api/preview", "POST", { username });
+        if (!res.ok) return toast("Error: " + res.error);
+        renderDrafts(res.results || []);
+      } finally {
+        setBusy(false);
+        refreshState();
+      }
+    }
+
+    function previewOne(username) {
+      runPreview(username);
+    }
+
+    async function runAutoSend() {
+      if (!confirm("Auto-send replies to all active targets right now?")) return;
+      setBusy(true);
+      toast("Running auto-send...");
+      try {
+        const res = await api("/api/auto-send", "POST", {});
+        if (!res.ok) return toast("Error: " + res.error);
+        renderDrafts(res.results || []);
+      } finally {
+        setBusy(false);
+        refreshState();
+      }
+    }
+
+    function renderDrafts(results) {
+      const box = document.getElementById("draftsList");
+      if (!results.length) {
+        box.innerHTML = '<div style="color:var(--muted);">No active targets processed.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      results.forEach((r, i) => {
+        const card = document.createElement("div");
+        card.className = "draft-card";
+        if (r.status === "skipped" || r.status === "error") {
+          card.innerHTML = `
+            <div class="target-head">
+              <b>@${r.username}</b>
+              <span class="pill">${r.status.toUpperCase()}</span>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">${r.reason || ""}</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="target-head">
+              <b>@${r.username} (${r.name})</b>
+              <span class="pill">${r.mode} • ${r.status}</span>
+            </div>
+            <div class="quote"><b>${r.last_sender === "me" ? "You" : r.name}:</b> ${r.last_message || ""}</div>
+            <textarea id="draft-${i}">${r.reply || ""}</textarea>
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              ${r.status === "sent"
+                ? '<span style="color:#4ade80; font-size:12px; font-weight:600;">Sent!</span>'
+                : `<button class="ok" onclick="sendDraft('${r.username}', 'draft-${i}', this)">Send This</button>`}
+            </div>
+          `;
+        }
+        box.appendChild(card);
+      });
+    }
+
+    async function sendDraft(username, textareaId, btn) {
+      const message = document.getElementById(textareaId).value.trim();
+      if (!message) return;
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      const res = await api("/api/send-one", "POST", { username, message });
+      if (res.ok) {
+        btn.textContent = "Sent!";
+        toast(`Sent to @${username}!`);
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Send This";
+        toast("Error: " + (res.error || "Failed"));
+      }
+      refreshState();
+    }
+
+    refreshState();
+    setInterval(() => {
+      api("/api/state").then(d => {
+        const logsBox = document.getElementById("logsBox");
+        logsBox.textContent = (d.logs || []).join("\n");
+        logsBox.scrollTop = logsBox.scrollHeight;
+      }).catch(() => {});
+    }, 3000);
+  </script>
+</body>
+</html>
