@@ -268,6 +268,16 @@ class GuiHandler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
+        if self.path == "/studio":
+            studio_path = APP_DIR / "n8n" / "studio.html"
+            html = studio_path.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
         if self.path == "/health":
             self._send_json({"ok": True})
             return

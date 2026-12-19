@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlirtAI Studio — Allowlist & Character Builder</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --card: #151822;
+      --card-2: #1c202d;
+      --border: #2a3040;
+      --text: #eef1f7;
+      --muted: #98a2b3;
+      --accent: #ff4d8d;
+      --accent-2: #7c5cff;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 77, 141, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(255, 77, 141, 0.35);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--muted); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+    }
+    button.ok {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+    main {
+      max-width: 1240px;
+      margin: 22px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 77, 141, 0.12);
+    }
+    .person-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .person-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.16);
+      color: #c4b5fd;
+    }
+    .pill.paused { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+    pre {
+      background: #090b0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 50;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>FlirtAI Studio</span>
+      <span class="badge">Allowlist & Character Builder</span>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="copyNodeCode()">Copy n8n Node Code</button>
+      <button class="ok" onclick="downloadWorkflow()">Download Workflow JSON</button>
+    </div>
+  </header>
+
+  <main>
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card">
+        <h2>Character Definition</h2>
+        <label>Quick Vibe Presets</label>
+        <div class="presets">
+          <button class="preset-btn" onclick="applyPreset('playful')">Playful & Teasing</button>
+          <button class="preset-btn" onclick="applyPreset('charming')">Warm & Charming</button>
+          <button class="preset-btn" onclick="applyPreset('bold')">Witty & Bold</button>
+          <button class="preset-btn" onclick="applyPreset('chill')">Chill & Mysterious</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Hinglish Mix</label>
+            <select id="hinglishLevel" onchange="saveAll()">
+              <option value="Balanced Hinglish (natural mix of Hindi + English in Roman script)">Balanced Hinglish</option>
+              <option value="Light Hinglish (mostly casual English with natural Hindi phrases)">Light Hinglish</option>
+              <option value="Full Desi Hinglish (mostly Hindi in Roman script with English slang)">Full Desi Hinglish</option>
+            </select>
+          </div>
+          <div>
+            <label>Memes & Trends</label>
+            <select id="memesLevel" onchange="saveAll()">
+              <option value="Subtle current Indian/Gen-Z memes & reels humor only when it fits naturally">Subtle & Natural</option>
+              <option value="Frequent current Indian/Gen-Z memes, reels references, and playful slang">Frequent Memes</option>
+              <option value="Minimal memes, focus on natural banter and teasing">Minimal</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Personality & Texting Style</label>
+        <textarea id="charStyle" oninput="saveAll()"></textarea>
+
+        <label>Things to Avoid</label>
+        <input type="text" id="charAvoid" oninput="saveAll()" />
+      </div>
+
+      <div class="card">
+        <h2>Live System Prompt Preview</h2>
+        <pre id="promptPreview"></pre>
+        <div class="hint">
+          Paste the copied code into <b>Filter Inbound &amp; Build History</b> in n8n, then <b>Cmd + S</b> &amp; <b>Publish</b>.
+          Make sure <b>Gemini Hinglish Reply</b> uses <code>$json.systemPrompt</code> in its system message.
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card">
+        <h2>
+          <span>Designated Allowlist</span>
+          <button onclick="toggleForm()">+ Add Person</button>
+        </h2>
+        <div class="hint" style="margin-bottom:12px;">
+          If the allowlist has active people, n8n <b>only</b> replies to them. If empty, it replies to all inbound DMs.
+          Find a person's <code>senderId</code> in n8n <b>Executions</b> after their first reply.
+        </div>
+
+        <div id="addForm" style="display:none; background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+          <div class="row">
+            <div>
+              <label>Name (what you call her)</label>
+              <input type="text" id="pName" placeholder="Aanya" />
+            </div>
+            <div>
+              <label>Instagram @handle (reference)</label>
+              <input type="text" id="pUser" placeholder="aanya_k" />
+            </div>
+          </div>
+          <label>Meta senderId (from n8n Executions)</label>
+          <input type="text" id="pSenderId" placeholder="17841400123456789" />
+          <label>Custom Vibe / Context / Inside Jokes</label>
+          <textarea id="pVibe" placeholder="met at coffee shop, loves iced matcha, tease her about her late replies"></textarea>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="primary" onclick="savePerson()">Save Person</button>
+            <button onclick="toggleForm()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="allowlistBox"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "flirtai_studio_v1";
+    const PRESETS = {
+      playful: "flirty, playful, witty, lowercase casual texting, 1-2 short lines max, subtle teasing, effortlessly charming",
+      charming: "warm, attentive, subtly flirty, sweet without being cheesy, 1-2 short natural lines, makes her smile",
+      bold: "confident, witty, bold banter, teasing callbacks, unapologetically charming, 1-2 punchy lines",
+      chill: "relaxed, effortless, slightly mysterious, unbothered cool energy, short intriguing replies"
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      character: {
+        hinglish: "Balanced Hinglish (natural mix of Hindi + English in Roman script)",
+        memes: "Subtle current Indian/Gen-Z memes & reels humor only when it fits naturally",
+        style: PRESETS.playful,
+        avoid: "robotic AI tone, shuddh Hindi, cringe pickup lines, overusing emojis, long paragraphs"
+      },
+      allowlist: []
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function loadUI() {
+      document.getElementById("hinglishLevel").value = state.character.hinglish;
+      document.getElementById("memesLevel").value = state.character.memes;
+      document.getElementById("charStyle").value = state.character.style;
+      document.getElementById("charAvoid").value = state.character.avoid;
+      renderAllowlist();
+      renderPreview();
+    }
+
+    function saveAll() {
+      state.character = {
+        hinglish: document.getElementById("hinglishLevel").value,
+        memes: document.getElementById("memesLevel").value,
+        style: document.getElementById("charStyle").value.trim(),
+        avoid: document.getElementById("charAvoid").value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderPreview();
+    }
+
+    function applyPreset(key) {
+      document.getElementById("charStyle").value = PRESETS[key];
+      saveAll();
+      toast("Applied preset!");
+    }
+
+    function toggleForm() {
+      const f = document.getElementById("addForm");
+      f.style.display = f.style.display === "none" ? "block" : "none";
+    }
+
+    function savePerson() {
+      const senderId = document.getElementById("pSenderId").value.trim();
+      if (!senderId) return toast("Enter a Meta senderId");
+      state.allowlist.push({
+        name: document.getElementById("pName").value.trim() || "her",
+        username: document.getElementById("pUser").value.trim().replace(/^@/, ""),
+        senderId,
+        vibe: document.getElementById("pVibe").value.trim(),
+        active: true
+      });
+      document.getElementById("pName").value = "";
+      document.getElementById("pUser").value = "";
+      document.getElementById("pSenderId").value = "";
+      document.getElementById("pVibe").value = "";
+      toggleForm();
+      saveAll();
+      renderAllowlist();
+      toast("Added to allowlist!");
+    }
+
+    function togglePerson(idx) {
+      state.allowlist[idx].active = !state.allowlist[idx].active;
+      saveAll();
+      renderAllowlist();
+    }
+
+    function deletePerson(idx) {
+      state.allowlist.splice(idx, 1);
+      saveAll();
+      renderAllowlist();
+    }
+
+    function renderAllowlist() {
+      const box = document.getElementById("allowlistBox");
+      if (!state.allowlist.length) {
+        box.innerHTML = '<div class="hint">No people added yet — currently replies to all inbound DMs.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      state.allowlist.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "person-card";
+        div.innerHTML = `
+          <div class="person-head">
+            <div>
+              <b>${p.name}</b> ${p.username ? `<span class="hint">@${p.username}</span>` : ""}
+              <span class="pill ${p.active ? "" : "paused"}">${p.active ? "Active" : "Paused"}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button onclick="togglePerson(${idx})">${p.active ? "Pause" : "Activate"}</button>
+              <button class="danger" onclick="deletePerson(${idx})">Delete</button>
+            </div>
+          </div>
+          <div class="hint"><b>senderId:</b> <code>${p.senderId}</code></div>
+          <div class="hint"><b>Vibe:</b> ${p.vibe || "(uses global character)"}</div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function renderPreview() {
+      const sample = state.allowlist.find(p => p.active) || { name: "Aanya", vibe: "playful banter" };
+      const lines = [
+        `You text like a real, charming person on Instagram DMs in ${state.character.hinglish}.`,
+        `Style: ${state.character.style}.`,
+        `Memes & trends: ${state.character.memes}.`,
+        `Avoid: ${state.character.avoid}.`,
+        `You are texting ${sample.name}.`,
+        sample.vibe ? `Specific context/vibe with her: ${sample.vibe}.` : "",
+        `Rules: Output ONLY the exact message text (no quotes, no labels). Keep it 1-2 short lowercase lines.`
+      ].filter(Boolean);
+      document.getElementById("promptPreview").textContent = lines.join("\n");
+    }
+
+    function buildNodeCode() {
+      const cfg = JSON.stringify({ character: state.character, allowlist: state.allowlist }, null, 2);
+      return `// === GENERATED BY FLIRTAI STUDIO ===
+const CONFIG = ${cfg};
+// ======================================
+
+const body = $input.first().json.body || $input.first().json;
+const entries = body.entry || [];
+const activeEntries = (CONFIG.allowlist || []).filter(p => p.active !== false && p.senderId);
+const allowMap = new Map(activeEntries.map(p => [String(p.senderId).trim(), p]));
+
+const staticData = $getWorkflowStaticData('global');
+staticData.history = staticData.history || {};
+
+const out = [];
+for (const entry of entries) {
+  for (const event of (entry.messaging || [])) {
+    const msg = event.message;
+    if (!msg || msg.is_echo || !msg.text) continue;
+    const senderId = String(event.sender?.id || '').trim();
+    if (!senderId) continue;
+    if (allowMap.size > 0 && !allowMap.has(senderId)) continue;
+
+    const person = allowMap.get(senderId) || { name: 'her', vibe: '' };
+    const systemPrompt = [
+      \`You text like a real, charming person on Instagram DMs in \${CONFIG.character.hinglish}.\`,
+      \`Style: \${CONFIG.character.style}.\`,
+      \`Memes & trends: \${CONFIG.character.memes}.\`,
+      \`Avoid: \${CONFIG.character.avoid}.\`,
+      person.name ? \`You are texting \${person.name}.\` : '',
+      person.vibe ? \`Specific context/vibe with her: \${person.vibe}.\` : '',
+      'Rules: Output ONLY the exact message text (no quotes, no labels). Keep it 1-2 short lowercase lines.'
+    ].filter(Boolean).join('\\n');
+
+    const hist = staticData.history[senderId] || [];
+    hist.push({ role: 'user', content: msg.text });
+    staticData.history[senderId] = hist.slice(-8);
+
+    const delaySeconds = Math.floor(Math.random() * 30) + 20;
+    out.push({
+      json: {
+        senderId,
+        incomingText: msg.text,
+        history: staticData.history[senderId],
+        systemPrompt,
+        delaySeconds
+      }
+    });
+  }
+}
+return out;`;
+    }
+
+    async function copyNodeCode() {
+      await navigator.clipboard.writeText(buildNodeCode());
+      toast("Copied n8n node code! Paste into 'Filter Inbound & Build History'.");
+    }
+
+    function downloadWorkflow() {
+      const wf = {
+        name: "Instagram Auto Flirt (Official API + Gemini Hinglish)",
+        nodes: [
+          { parameters: { httpMethod: "GET", path: "instagram-dm", responseMode: "responseNode", options: {} }, id: "webhook-verify", name: "Webhook Verify (GET)", type: "n8n-nodes-base.webhook", typeVersion: 2, position: [200, 120], webhookId: "instagram-dm-verify" },
+          { parameters: { jsCode: "const q = $input.first().json.query || {};\nconst verifyToken = 'auto_flirt_verify_123';\nif (q['hub.mode'] === 'subscribe' && q['hub.verify_token'] === verifyToken) {\n  return [{ json: { challenge: q['hub.challenge'] || '' } }];\n}\nthrow new Error('Invalid verify token');" }, id: "verify-code", name: "Check Verify Token", type: "n8n-nodes-base.code", typeVersion: 2, position: [440, 120] },
+          { parameters: { respondWith: "text", responseBody: "={{ $json.challenge }}", options: { responseCode: 200 } }, id: "respond-verify", name: "Respond Challenge", type: "n8n-nodes-base.respondToWebhook", typeVersion: 1.1, position: [680, 120] },
+          { parameters: { httpMethod: "POST", path: "instagram-dm", responseMode: "onReceived", options: {} }, id: "webhook-dm", name: "Instagram DM Webhook (POST)", type: "n8n-nodes-base.webhook", typeVersion: 2, position: [200, 340], webhookId: "instagram-dm-events" },
+          { parameters: { jsCode: buildNodeCode() }, id: "parse-and-filter", name: "Filter Inbound & Build History", type: "n8n-nodes-base.code", typeVersion: 2, position: [440, 340] },
+          { parameters: { amount: "={{ $json.delaySeconds }}", unit: "seconds" }, id: "human-delay", name: "Human Reply Delay", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [680, 340] },
+          { parameters: { method: "POST", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", sendHeaders: true, headerParameters: { parameters: [{ name: "Authorization", value: "Bearer YOUR_GEMINI_API_KEY" }, { name: "Content-Type", value: "application/json" }] }, sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ model: 'gemini-3.5-flash-lite', temperature: 0.9, max_tokens: 120, messages: [{ role: 'system', content: $json.systemPrompt }, ...$json.history] }) }}", options: {} }, id: "gemini-reply", name: "Gemini Hinglish Reply", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [920, 340] },
+          { parameters: { jsCode: "const reply = ($input.first().json.choices?.[0]?.message?.content || '').trim().replace(/^\"|\"$/g, '');\nconst senderId = $('Filter Inbound & Build History').item.json.senderId;\nconst staticData = $getWorkflowStaticData('global');\nstaticData.history = staticData.history || {};\nconst hist = staticData.history[senderId] || [];\nhist.push({ role: 'assistant', content: reply });\nstaticData.history[senderId] = hist.slice(-8);\nreturn [{ json: { senderId, reply } }];" }, id: "save-assistant-turn", name: "Save Reply to History", type: "n8n-nodes-base.code", typeVersion: 2, position: [1160, 340] },
+          { parameters: { method: "POST", url: "https://graph.facebook.com/v21.0/17841416434293472/messages", sendHeaders: true, headerParameters: { parameters: [{ name: "Authorization", value: "Bearer YOUR_IG_ACCESS_TOKEN" }, { name: "Content-Type", value: "application/json" }] }, sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ recipient: { id: $json.senderId }, message: { text: $json.reply } }) }}", options: {} }, id: "send-ig-dm", name: "Send Instagram DM (Official API)", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1400, 340] }
+        ],
+        connections: {
+          "Webhook Verify (GET)": { main: [[{ node: "Check Verify Token", type: "main", index: 0 }]] },
+          "Check Verify Token": { main: [[{ node: "Respond Challenge", type: "main", index: 0 }]] },
+          "Instagram DM Webhook (POST)": { main: [[{ node: "Filter Inbound & Build History", type: "main", index: 0 }]] },
+          "Filter Inbound & Build History": { main: [[{ node: "Human Reply Delay", type: "main", index: 0 }]] },
+          "Human Reply Delay": { main: [[{ node: "Gemini Hinglish Reply", type: "main", index: 0 }]] },
+          "Gemini Hinglish Reply": { main: [[{ node: "Save Reply to History", type: "main", index: 0 }]] },
+          "Save Reply to History": { main: [[{ node: "Send Instagram DM (Official API)", type: "main", index: 0 }]] }
+        },
+        settings: { executionOrder: "v1" }
+      };
+      const blob = new Blob([JSON.stringify(wf, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "instagram-auto-flirt-workflow.json";
+      a.click();
+      toast("Downloaded workflow JSON!");
+    }
+
+    loadUI();
+  </script>
+</body>
+</html>
